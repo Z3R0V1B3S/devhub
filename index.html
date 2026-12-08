@@ -1,16 +1,45 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0b0d12" />
     <meta name="description" content="NIMBUZU — personal glass dashboard" />
     <meta name="color-scheme" content="dark light" />
 
     <title>NIMBUZU</title>
 
+    <!--
+      Apply saved theme, background and focus mode before first paint,
+      so there is no flash of the default look and the default
+      background image is not downloaded when another scene is chosen.
+      Keep in sync with Store.load() in src/main.js.
+    -->
+    <script>
+      (function () {
+        try {
+          var s = JSON.parse(localStorage.getItem("nimbuzu")) || {};
+          var root = document.documentElement;
+          var bg = s.background || {};
+          if (s.theme === "light") root.dataset.theme = "light";
+          if (s.focusMode === true) root.classList.add("focus-mode");
+          if (bg.type === "custom" && typeof bg.value === "string") {
+            root.dataset.bg = "custom";
+            root.style.setProperty(
+              "--bg-image",
+              "url(" + JSON.stringify(bg.value) + ")",
+            );
+          } else if (typeof bg.value === "string") {
+            root.dataset.bg = bg.value;
+          }
+        } catch (e) {}
+      })();
+    </script>
+
     <link rel="icon" href="assets/favicon-fallback.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="src/style.css" />
+    <script src="src/sites.js" defer></script>
+    <script src="src/main.js" defer></script>
   </head>
 
   <body>
@@ -18,21 +47,23 @@
     <div class="background-noise" aria-hidden="true"></div>
 
     <div class="os-shell">
-      <!-- Top navigation -->
       <header class="topbar glass">
-        <a class="brand" href="#" data-view="home" aria-label="NIMBUZU">
+        <a class="brand" href="#" data-view="home" aria-label="NIMBUZU home">
           <span class="brand-mark">
-            <img src="assets/favicon-fallback.svg" alt="" aria-hidden="true" />
+            <img
+              src="assets/favicon-fallback.svg"
+              alt=""
+              width="34"
+              height="34"
+            />
           </span>
           <span class="brand-name">NIMBUZU</span>
         </a>
 
-        <nav class="main-nav" aria-label="Main navigation">
+        <nav class="main-nav" aria-label="Main">
           <button class="nav-item active" type="button" data-view="home">
             <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M3 10.5 12 3l9 7.5" />
-              <path d="M5.5 9.5V21h13V9.5" />
-              <path d="M9.5 21v-6h5v6" />
+              <path d="M3 10.5 12 3l9 7.5M5.5 9.5V21h13V9.5M9.5 21v-6h5v6" />
             </svg>
             <span>Home</span>
           </button>
@@ -47,9 +78,7 @@
 
           <button class="nav-item" type="button" data-view="notes">
             <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M6 3.5h9l3 3V20.5H6z" />
-              <path d="M14 3.5v4h4" />
-              <path d="M9 12h6M9 16h4" />
+              <path d="M6 3.5h9l3 3V20.5H6zM14 3.5v4h4M9 12h6M9 16h4" />
             </svg>
             <span>Notes</span>
           </button>
@@ -57,64 +86,60 @@
           <button class="nav-item" type="button" data-view="links">
             <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
               <path
-                d="M10 13.5 8.5 15a3.5 3.5 0 0 1-5-5l3-3a3.5 3.5 0 0 1 5 0"
+                d="M10 13.5 8.5 15a3.5 3.5 0 0 1-5-5l3-3a3.5 3.5 0 0 1 5 0M14 10.5l1.5-1.5a3.5 3.5 0 0 1 5 5l-3 3a3.5 3.5 0 0 1-5 0M8.5 15.5l7-7"
               />
-              <path
-                d="m14 10.5 1.5-1.5a3.5 3.5 0 0 1 5 5l-3 3a3.5 3.5 0 0 1-5 0"
-              />
-              <path d="m8.5 15.5 7-7" />
             </svg>
             <span>Links</span>
           </button>
         </nav>
 
         <div class="topbar-actions">
-          <div class="mini-clock">
-            <span id="topbar-time">00:00</span>
-            <span id="topbar-date">---</span>
+          <div class="mini-clock" aria-hidden="true">
+            <span id="topbar-time">--:--</span>
+            <span id="topbar-date"></span>
           </div>
 
           <button
             class="icon-button"
             type="button"
-            aria-label="Open settings"
+            aria-label="Settings"
             data-view="settings"
           >
-            ⚙
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path
+                d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"
+              />
+            </svg>
           </button>
         </div>
       </header>
 
-      <!-- Application -->
-      <main class="dashboard">
-        <!-- Home view -->
-        <section class="view active" id="view-home">
-          <section class="hero">
+      <main class="dashboard" id="dashboard">
+        <!-- Home -->
+        <section class="view" id="view-home" aria-label="Home">
+          <div class="hero">
             <div class="hero-copy">
-              <span class="eyebrow">PERSONAL SPACE</span>
-
+              <span class="eyebrow">Personal space</span>
               <h1>
-                <span id="greeting">Good evening</span>
-                <br />
+                <span id="greeting">Welcome</span>
                 <strong>Welcome back.</strong>
               </h1>
-
               <p>Your personal space for the things that matter.</p>
             </div>
 
-            <div class="hero-clock glass">
-              <span id="hero-time">00:00</span>
-              <span id="hero-date">Monday, September 28</span>
+            <div class="hero-clock glass" aria-hidden="true">
+              <span class="hero-time" id="hero-time">--:--</span>
+              <span class="hero-date" id="hero-date"></span>
             </div>
-          </section>
+          </div>
 
-          <!-- Search -->
-          <section class="search-card glass">
-            <form id="search-form" class="search-form">
+          <div class="search-card glass">
+            <form id="search-form" class="search-form" role="search">
               <span class="search-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24">
-                  <circle cx="11" cy="11" r="6.5"></circle>
-                  <path d="m16 16 4.5 4.5"></path>
+                  <circle cx="11" cy="11" r="6.5" />
+                  <path d="m16 16 4.5 4.5" />
                 </svg>
               </span>
 
@@ -125,74 +150,71 @@
                 placeholder="Search the web..."
                 autocomplete="off"
                 spellcheck="false"
+                enterkeyhint="search"
                 aria-label="Search the web"
               />
 
-              <kbd>Enter</kbd>
+              <kbd aria-hidden="true">Enter</kbd>
             </form>
 
             <div class="search-meta">
               <span id="search-engine-label">Google Search</span>
               <span>Press <kbd>/</kbd> to focus</span>
             </div>
-          </section>
+          </div>
 
-          <!-- Dashboard cards -->
-          <section class="dashboard-grid">
-            <!-- Quick links -->
-            <article class="dashboard-card glass quick-links-card">
+          <div class="dashboard-grid">
+            <article
+              class="dashboard-card glass"
+              aria-labelledby="quick-links-title"
+            >
               <div class="card-header">
                 <div>
-                  <span class="card-eyebrow">SHORTCUTS</span>
-                  <h2>Quick Links</h2>
+                  <span class="card-eyebrow">Shortcuts</span>
+                  <h2 id="quick-links-title">Quick Links</h2>
                 </div>
-
                 <button class="card-action" type="button" data-view="links">
-                  View all
-                  <span>→</span>
+                  View all <span aria-hidden="true">→</span>
                 </button>
               </div>
 
-              <div class="quick-links" id="quick-links" role="list"></div>
+              <ul class="quick-links" id="quick-links"></ul>
             </article>
 
-            <!-- Tasks -->
-            <article class="dashboard-card glass tasks-card">
+            <article class="dashboard-card glass" aria-labelledby="tasks-title">
               <div class="card-header">
                 <div>
-                  <span class="card-eyebrow">TODAY</span>
-                  <h2>Tasks</h2>
+                  <span class="card-eyebrow">Today</span>
+                  <h2 id="tasks-title">Tasks</h2>
                 </div>
-
                 <button class="card-action" type="button" data-view="tasks">
-                  Open
-                  <span>→</span>
+                  Open <span aria-hidden="true">→</span>
                 </button>
               </div>
 
-              <div class="task-preview" id="task-preview"></div>
+              <ul class="task-preview" id="task-preview"></ul>
 
-              <button class="add-task" type="button" data-add-task>
-                <span>+</span>
-                Add task
+              <button class="add-task" type="button" id="add-task-shortcut">
+                <span aria-hidden="true">+</span> Add task
               </button>
             </article>
 
-            <!-- Date -->
-            <article class="dashboard-card glass date-card">
+            <article
+              class="dashboard-card glass date-card"
+              aria-labelledby="calendar-title"
+            >
               <div class="card-header">
                 <div>
-                  <span class="card-eyebrow">CALENDAR</span>
-                  <h2>Today</h2>
+                  <span class="card-eyebrow">Calendar</span>
+                  <h2 id="calendar-title">Today</h2>
                 </div>
               </div>
 
               <div class="date-display">
-                <span id="calendar-day">28</span>
-
+                <span class="calendar-day" id="calendar-day">--</span>
                 <div>
-                  <strong id="calendar-month">September</strong>
-                  <span id="calendar-year">2026</span>
+                  <strong id="calendar-month"></strong>
+                  <span id="calendar-year"></span>
                 </div>
               </div>
 
@@ -207,32 +229,34 @@
               </div>
             </article>
 
-            <!-- Note -->
-            <article class="dashboard-card glass note-card">
+            <article
+              class="dashboard-card glass note-card"
+              aria-labelledby="note-title"
+            >
               <div class="card-header">
                 <div>
-                  <span class="card-eyebrow">QUICK NOTE</span>
-                  <h2>Remember</h2>
+                  <span class="card-eyebrow">Quick note</span>
+                  <h2 id="note-title">Remember</h2>
                 </div>
-
                 <button class="card-action" type="button" data-view="notes">
-                  Notes
-                  <span>→</span>
+                  Notes <span aria-hidden="true">→</span>
                 </button>
               </div>
 
               <textarea
                 id="quick-note"
+                class="field note-field"
                 placeholder="Write something..."
                 spellcheck="false"
+                aria-labelledby="note-title"
               ></textarea>
             </article>
-          </section>
+          </div>
         </section>
 
-        <!-- Tasks view -->
-        <section class="view workspace-view" id="view-tasks">
-          <span class="eyebrow">WORKSPACE</span>
+        <!-- Tasks -->
+        <section class="view workspace-view" id="view-tasks" hidden>
+          <span class="eyebrow">Workspace</span>
           <h1>Tasks</h1>
 
           <div class="workspace-card glass">
@@ -240,32 +264,51 @@
               <input
                 type="text"
                 id="task-add-input"
+                class="field"
                 placeholder="Add a task and press Enter..."
                 autocomplete="off"
+                enterkeyhint="done"
+                aria-label="New task"
               />
-              <button type="submit">Add</button>
+              <button class="button" type="submit">Add</button>
             </form>
 
-            <div class="workspace-filters" id="task-filters">
+            <div
+              class="workspace-filters"
+              id="task-filters"
+              role="group"
+              aria-label="Filter tasks"
+            >
               <button
                 type="button"
                 class="filter-chip active"
                 data-filter="all"
+                aria-pressed="true"
               >
                 All
               </button>
-              <button type="button" class="filter-chip" data-filter="active">
+              <button
+                type="button"
+                class="filter-chip"
+                data-filter="active"
+                aria-pressed="false"
+              >
                 Active
               </button>
-              <button type="button" class="filter-chip" data-filter="completed">
+              <button
+                type="button"
+                class="filter-chip"
+                data-filter="completed"
+                aria-pressed="false"
+              >
                 Completed
               </button>
             </div>
 
-            <div class="task-list-full" id="task-list-full"></div>
+            <ul class="task-list-full" id="task-list-full"></ul>
 
             <div class="workspace-footer">
-              <span id="task-count-label">0 tasks</span>
+              <span id="task-count-label">0 tasks left</span>
               <button type="button" class="text-link" id="clear-completed">
                 Clear completed
               </button>
@@ -273,17 +316,18 @@
           </div>
         </section>
 
-        <!-- Notes view -->
-        <section class="view workspace-view" id="view-notes">
-          <span class="eyebrow">WORKSPACE</span>
-          <h1>Notes</h1>
+        <!-- Notes -->
+        <section class="view workspace-view" id="view-notes" hidden>
+          <span class="eyebrow">Workspace</span>
+          <h1 id="notes-title">Notes</h1>
 
           <div class="workspace-card glass">
             <textarea
               id="notes-full"
-              class="notes-full-area"
+              class="field notes-full-area"
               placeholder="Write something..."
               spellcheck="false"
+              aria-labelledby="notes-title"
             ></textarea>
             <div class="workspace-footer">
               <span id="notes-status">Saved automatically</span>
@@ -294,150 +338,161 @@
           </div>
         </section>
 
-        <!-- Links view -->
-        <section class="view workspace-view" id="view-links">
-          <span class="eyebrow">WORKSPACE</span>
+        <!-- Links -->
+        <section class="view workspace-view" id="view-links" hidden>
+          <span class="eyebrow">Workspace</span>
           <h1>Links</h1>
 
           <div class="workspace-card glass">
-            <form class="workspace-add-form links-add-form" id="link-add-form">
+            <form
+              class="workspace-add-form links-add-form"
+              id="link-add-form"
+              novalidate
+            >
               <input
                 type="text"
                 id="link-add-name"
+                class="field"
                 placeholder="Name"
                 autocomplete="off"
+                aria-label="Link name"
               />
               <input
                 type="url"
                 id="link-add-url"
-                placeholder="https://..."
+                class="field"
+                placeholder="example.com"
                 autocomplete="off"
+                spellcheck="false"
+                aria-label="Link URL"
               />
-              <button type="submit">Add</button>
+              <button class="button" type="submit">Add</button>
             </form>
 
             <input
               type="search"
               id="link-filter-input"
-              class="link-filter-input"
+              class="field link-filter-input"
               placeholder="Filter links..."
               autocomplete="off"
+              aria-label="Filter links"
             />
 
-            <div class="sites-grid" id="sites-grid" role="list"></div>
+            <ul class="sites-grid" id="sites-grid"></ul>
           </div>
         </section>
 
-        <!-- Settings view -->
-        <section class="view workspace-view" id="view-settings">
-          <span class="eyebrow">SYSTEM</span>
+        <!-- Settings -->
+        <section class="view workspace-view" id="view-settings" hidden>
+          <span class="eyebrow">System</span>
           <h1>Settings</h1>
 
           <div class="workspace-card glass settings-card">
             <div class="settings-row">
               <div class="settings-label">
-                <strong>Appearance</strong>
+                <strong id="theme-label">Appearance</strong>
                 <span>Switch between dark and light glass</span>
               </div>
-              <div class="segmented" id="theme-switch">
-                <button type="button" data-theme-value="dark" class="active">
-                  Dark
-                </button>
-                <button type="button" data-theme-value="light">Light</button>
+              <div
+                class="segmented"
+                id="theme-switch"
+                role="group"
+                aria-labelledby="theme-label"
+              >
+                <button type="button" data-value="dark">Dark</button>
+                <button type="button" data-value="light">Light</button>
               </div>
             </div>
 
             <div class="settings-row">
               <div class="settings-label">
-                <strong>Background</strong>
+                <strong id="bg-label">Background</strong>
                 <span>Choose a scene or paste your own image URL</span>
               </div>
-              <div class="bg-options" id="bg-options">
-                <button
-                  type="button"
-                  class="bg-swatch active"
-                  data-bg="default"
-                  style="
-                    background-image: url(&quot;assets/background.jpg&quot;);
-                  "
-                  aria-label="Default background"
-                ></button>
-                <button
-                  type="button"
-                  class="bg-swatch"
-                  data-bg="aurora"
-                  style="
-                    background: linear-gradient(
-                      135deg,
-                      #1b2735,
-                      #0a3d62,
-                      #3c6382
-                    );
-                  "
-                  aria-label="Aurora gradient"
-                ></button>
-                <button
-                  type="button"
-                  class="bg-swatch"
-                  data-bg="sunset"
-                  style="
-                    background: linear-gradient(
-                      135deg,
-                      #2c1250,
-                      #7d3c98,
-                      #f4a261
-                    );
-                  "
-                  aria-label="Sunset gradient"
-                ></button>
-                <button
-                  type="button"
-                  class="bg-swatch"
-                  data-bg="mono"
-                  style="background: linear-gradient(135deg, #000, #2a2a2a)"
-                  aria-label="Monochrome"
-                ></button>
+              <div class="settings-control">
+                <div
+                  class="bg-options"
+                  id="bg-options"
+                  role="group"
+                  aria-labelledby="bg-label"
+                >
+                  <button
+                    type="button"
+                    class="bg-swatch"
+                    data-value="default"
+                    data-bg="default"
+                    aria-label="Default scene"
+                  ></button>
+                  <button
+                    type="button"
+                    class="bg-swatch"
+                    data-value="aurora"
+                    data-bg="aurora"
+                    aria-label="Aurora gradient"
+                  ></button>
+                  <button
+                    type="button"
+                    class="bg-swatch"
+                    data-value="sunset"
+                    data-bg="sunset"
+                    aria-label="Sunset gradient"
+                  ></button>
+                  <button
+                    type="button"
+                    class="bg-swatch"
+                    data-value="mono"
+                    data-bg="mono"
+                    aria-label="Monochrome"
+                  ></button>
+                </div>
+                <form class="bg-custom-form" id="bg-custom-form" novalidate>
+                  <input
+                    type="url"
+                    id="bg-custom-url"
+                    class="field"
+                    placeholder="Paste image URL..."
+                    autocomplete="off"
+                    spellcheck="false"
+                    aria-label="Custom background image URL"
+                  />
+                  <button class="button" type="submit">Use</button>
+                </form>
               </div>
-              <form class="bg-custom-form" id="bg-custom-form">
-                <input
-                  type="url"
-                  id="bg-custom-url"
-                  placeholder="Paste image URL..."
-                  autocomplete="off"
-                />
-                <button type="submit">Use</button>
-              </form>
             </div>
 
             <div class="settings-row">
               <div class="settings-label">
-                <strong>Search engine</strong>
+                <strong id="engine-label">Search engine</strong>
                 <span>Where the home search bar sends queries</span>
               </div>
-              <div class="segmented" id="engine-switch">
-                <button type="button" data-engine-value="google" class="active">
-                  Google
-                </button>
-                <button type="button" data-engine-value="duckduckgo">
+              <div
+                class="segmented"
+                id="engine-switch"
+                role="group"
+                aria-labelledby="engine-label"
+              >
+                <button type="button" data-value="google">Google</button>
+                <button type="button" data-value="duckduckgo">
                   DuckDuckGo
                 </button>
-                <button type="button" data-engine-value="bing">Bing</button>
+                <button type="button" data-value="bing">Bing</button>
               </div>
             </div>
 
             <div class="settings-row">
               <div class="settings-label">
-                <strong>Focus mode</strong>
-                <span
-                  >Hide the nav and status bar. Toggle anytime with
-                  <kbd>F</kbd></span
-                >
+                <strong id="focus-label">Focus mode</strong>
+                <span>
+                  Hide the nav and status bar. Toggle anytime with
+                  <kbd>F</kbd>
+                </span>
               </div>
               <button
                 type="button"
                 class="toggle-pill"
                 id="focus-toggle"
                 aria-pressed="false"
+                aria-labelledby="focus-label"
               >
                 Off
               </button>
@@ -446,10 +501,10 @@
             <div class="settings-row">
               <div class="settings-label">
                 <strong>Reset dashboard</strong>
-                <span
-                  >Clears tasks, notes, custom links and preferences stored on
-                  this device</span
-                >
+                <span>
+                  Clears tasks, notes, custom links and preferences stored on
+                  this device
+                </span>
               </div>
               <button type="button" class="danger-button" id="reset-data-btn">
                 Reset all data
@@ -462,29 +517,23 @@
               </div>
               <ul class="shortcuts-list">
                 <li>
-                  <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd>
-                  focus search
+                  <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd> focus search
                 </li>
                 <li><kbd>F</kbd> toggle focus mode</li>
-                <li><kbd>Esc</kbd> blur search</li>
+                <li><kbd>Esc</kbd> clear and leave search</li>
               </ul>
             </div>
           </div>
         </section>
       </main>
 
-      <!-- Footer -->
       <footer class="statusbar">
         <span>
-          <span class="status-dot"></span>
-          <span id="status">SYSTEM READY</span>
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="status" role="status">SYSTEM READY</span>
         </span>
-
         <span>NIMBUZU</span>
       </footer>
     </div>
-
-    <script src="src/sites.js"></script>
-    <script src="src/main.js"></script>
   </body>
 </html>
