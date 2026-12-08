@@ -239,11 +239,14 @@ const Store = {
   save() {
     window.clearTimeout(this.pendingWrite);
     this.pendingWrite = null;
-    if (this.disabled) return;
+    if (this.disabled) return true;
     try {
       localStorage.setItem(CONFIG.storageKey, JSON.stringify(this.state));
+      return true;
     } catch {
       // Storage full or unavailable; state still works for this session.
+      setStatus("Couldn't save — browser storage is full or blocked");
+      return false;
     }
   },
 
@@ -280,6 +283,12 @@ function setStatus(message) {
   statusTimer = window.setTimeout(() => {
     DOM.status.textContent = DEFAULT_STATUS;
   }, CONFIG.statusResetMs);
+}
+
+/** Saves state; shows the success message only if the save worked
+    (a failed save reports its own error, which must stay visible). */
+function commit(message) {
+  if (Store.save() && message) setStatus(message);
 }
 
 /* ---------------------------------------------------------
@@ -428,9 +437,8 @@ function initSearch() {
     const key = event.target.closest("[data-value]")?.dataset.value;
     if (!CONFIG.searchEngines[key] || key === Store.state.searchEngine) return;
     Store.state.searchEngine = key;
-    Store.save();
     applyEngine();
-    setStatus(`Search engine: ${CONFIG.searchEngines[key].label}`);
+    commit(`Search engine: ${CONFIG.searchEngines[key].label}`);
   });
 }
 
@@ -478,7 +486,11 @@ function initKeyboard() {
 
 function getDefaultLinks() {
   // `sites` is a top-level const from src/sites.js (not a window property).
-  return typeof sites !== "undefined" && Array.isArray(sites) ? sites : [];
+  // It is hand-edited, so skip malformed entries instead of crashing.
+  if (typeof sites === "undefined" || !Array.isArray(sites)) return [];
+  return sites.filter(
+    (s) => s && typeof s.name === "string" && typeof s.url === "string",
+  );
 }
 
 function buildLinkItem(site, removable) {
@@ -575,9 +587,8 @@ function initLinks() {
     const id = event.target.closest("[data-remove-link]")?.dataset.removeLink;
     if (!id) return;
     Store.state.customLinks = Store.state.customLinks.filter((l) => l.id !== id);
-    Store.save();
     renderLinks();
-    setStatus("Link removed");
+    commit("Link removed");
   });
 
   DOM.linkAddForm.addEventListener("submit", (event) => {
@@ -593,13 +604,12 @@ function initLinks() {
     }
 
     Store.state.customLinks.unshift({ id: Utils.uid(), name, url: url.href });
-    Store.save();
 
     DOM.linkAddForm.reset();
     DOM.linkFilterInput.value = "";
     DOM.linkAddName.focus();
     renderLinks();
-    setStatus("Link added");
+    commit("Link added");
   });
 }
 
@@ -665,9 +675,8 @@ function renderTasks() {
 
 function updateTasks(tasks, message) {
   Store.state.tasks = tasks;
-  Store.save();
   renderTasks();
-  if (message) setStatus(message);
+  commit(message);
 }
 
 /** Re-renders, then puts keyboard focus back on the same row's control. */
@@ -797,9 +806,8 @@ function initTheme() {
     const value = event.target.closest("[data-value]")?.dataset.value;
     if (!CONFIG.themeColors[value] || value === Store.state.theme) return;
     Store.state.theme = value;
-    Store.save();
     applyTheme();
-    setStatus(value === "light" ? "Light theme" : "Dark theme");
+    commit(value === "light" ? "Light theme" : "Dark theme");
   });
 }
 
@@ -821,11 +829,12 @@ function applyBackground() {
   setPressed(DOM.bgOptions, custom ? null : value);
 }
 
+let bgProbe = null;
+
 function setBackground(background) {
   Store.state.background = background;
-  Store.save();
   applyBackground();
-  setStatus("Background updated");
+  commit("Background updated");
 }
 
 function initBackground() {
@@ -846,13 +855,21 @@ function initBackground() {
     }
 
     // Make sure the image actually loads before switching to it.
+    // Only the most recent submission may apply.
     setStatus("Loading image…");
     const probe = new Image();
+    bgProbe = probe;
     probe.onload = () => {
+      if (bgProbe !== probe) return;
+      bgProbe = null;
       DOM.bgCustomUrl.value = "";
       setBackground({ type: "custom", value: url });
     };
-    probe.onerror = () => setStatus("Couldn't load that image");
+    probe.onerror = () => {
+      if (bgProbe !== probe) return;
+      bgProbe = null;
+      setStatus("Couldn't load that image");
+    };
     probe.src = url;
   });
 }
@@ -870,9 +887,8 @@ function applyFocusMode() {
 
 function setFocusMode(on) {
   Store.state.focusMode = on;
-  Store.save();
   applyFocusMode();
-  setStatus(on ? "Focus mode on" : "Focus mode off");
+  commit(on ? "Focus mode on" : "Focus mode off");
 }
 
 function initFocusMode() {
@@ -982,20 +998,31 @@ function init() {
   cacheDom();
   Store.load();
 
-  initTheme();
-  initBackground();
-  initFocusMode();
-  initRouting();
-  initClock();
-  initSearch();
-  applyEngine();
-  initKeyboard();
-  initLinks();
-  initTasks();
-  initNotes();
-  initReset();
-  initSync();
-  initParallax();
+  // Each feature starts independently: one failing must not take
+  // the rest of the dashboard down with it.
+  const features = [
+    initTheme,
+    initBackground,
+    initFocusMode,
+    initRouting,
+    initClock,
+    initSearch,
+    applyEngine,
+    initKeyboard,
+    initLinks,
+    initTasks,
+    initNotes,
+    initReset,
+    initSync,
+    initParallax,
+  ];
+  for (const start of features) {
+    try {
+      start();
+    } catch (error) {
+      console.error(`NIMBUZU: ${start.name} failed`, error);
+    }
+  }
 }
 
 // Scripts are deferred, so the DOM is ready.

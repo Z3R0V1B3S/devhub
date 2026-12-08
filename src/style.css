@@ -771,7 +771,8 @@ textarea:focus-visible {
     color 180ms ease;
 }
 
-.site:hover {
+/* Hover on the item, so pointing at the remove button keeps the lift. */
+.site-item:hover .site {
   transform: translateY(-3px);
 
   color: var(--text);
@@ -1188,7 +1189,7 @@ textarea:focus-visible {
   text-underline-offset: 2px;
 }
 
-.text-link:hover {
+.text-link:not(:disabled):hover {
   color: var(--text);
 }
 
@@ -1557,6 +1558,14 @@ textarea:focus-visible {
   .task-remove,
   .site-remove {
     opacity: 1;
+  }
+}
+
+/* iOS zooms into inputs smaller than 16px on focus. */
+@media (pointer: coarse) {
+  .field,
+  .search-form input {
+    font-size: 16px;
   }
 }
 
